@@ -1,0 +1,730 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Distribución Poblacional vs Múltiples Medias Muestrales</title>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        
+        body {
+            font-family: Arial, sans-serif;
+            background-color: #f5f5f5;
+            padding: 20px;
+        }
+        
+        .container {
+            max-width: 1400px;
+            margin: 0 auto;
+            background: white;
+            padding: 30px;
+            border-radius: 10px;
+            box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
+        }
+        
+        h1 {
+            text-align: center;
+            color: #333;
+            margin-bottom: 30px;
+            font-size: 2rem;
+        }
+        
+        .main-grid {
+            display: grid;
+            grid-template-columns: 320px 300px 1fr;
+            gap: 20px;
+            height: 600px;
+        }
+        
+        .panel {
+            padding: 20px;
+            border-radius: 10px;
+            box-shadow: 0 2px 4px rgba(0, 0, 0, 0.1);
+            overflow-y: auto;
+        }
+        
+        .panel-controls {
+            background-color: #f8f9fa;
+        }
+        
+        .panel-results {
+            background-color: #e3f2fd;
+        }
+        
+        .panel-chart {
+            background-color: #f9f9f9;
+            display: flex;
+            flex-direction: column;
+        }
+        
+        .panel h2 {
+            margin-bottom: 15px;
+            color: #333;
+            font-size: 1.1rem;
+        }
+        
+        .input-group {
+            margin-bottom: 15px;
+        }
+        
+        .input-group label {
+            display: block;
+            margin-bottom: 4px;
+            font-weight: bold;
+            color: #555;
+            font-size: 0.9rem;
+        }
+        
+        .input-group input {
+            width: 100%;
+            padding: 8px;
+            border: 2px solid #ddd;
+            border-radius: 5px;
+            font-size: 14px;
+        }
+        
+        .input-group input:focus {
+            outline: none;
+            border-color: #2563eb;
+        }
+        
+        .slider {
+            width: 100%;
+            height: 8px;
+            border-radius: 5px;
+            background: #ddd;
+            outline: none;
+            -webkit-appearance: none;
+        }
+        
+        .slider::-webkit-slider-thumb {
+            -webkit-appearance: none;
+            appearance: none;
+            width: 20px;
+            height: 20px;
+            border-radius: 50%;
+            background: #2563eb;
+            cursor: pointer;
+        }
+        
+        .sample-controls {
+            background: #f0f8ff;
+            padding: 15px;
+            border-radius: 8px;
+            margin-bottom: 15px;
+            border-left: 4px solid #2563eb;
+        }
+        
+        .sample-controls.muestra2 {
+            background: #f0fff0;
+            border-left-color: #16a34a;
+        }
+        
+        .sample-controls.muestra3 {
+            background: #fff5f5;
+            border-left-color: #dc2626;
+        }
+        
+        .sample-controls h4 {
+            font-size: 0.85rem;
+            margin-bottom: 8px;
+            color: #333;
+        }
+        
+        .result-card {
+            background: white;
+            padding: 12px;
+            border-radius: 6px;
+            margin-bottom: 10px;
+            border-left: 4px solid #2563eb;
+        }
+        
+        .result-card.poblacion {
+            border-left-color: #9333ea;
+        }
+        
+        .result-card.muestra2 {
+            border-left-color: #16a34a;
+        }
+        
+        .result-card.muestra3 {
+            border-left-color: #dc2626;
+        }
+        
+        .result-card h3 {
+            font-size: 0.85rem;
+            margin-bottom: 5px;
+            color: #333;
+        }
+        
+        .result-value {
+            font-size: 1.4rem;
+            font-weight: bold;
+            color: #2563eb;
+        }
+        
+        .result-card.poblacion .result-value {
+            color: #9333ea;
+        }
+        
+        .result-card.muestra2 .result-value {
+            color: #16a34a;
+        }
+        
+        .result-card.muestra3 .result-value {
+            color: #dc2626;
+        }
+        
+        .result-label {
+            font-size: 0.8rem;
+            color: #666;
+            margin-top: 3px;
+        }
+        
+        .chart-container {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+        }
+        
+        .chart-container h3 {
+            text-align: center;
+            margin-bottom: 10px;
+            color: #333;
+            font-size: 1rem;
+        }
+        
+        #chart {
+            flex: 1;
+            max-height: 500px;
+        }
+        
+        .checkbox-container {
+            margin-top: 15px;
+            margin-bottom: 8px;
+            padding: 10px;
+            background: #f0f0f0;
+            border-radius: 5px;
+        }
+        
+        .checkbox-container label {
+            display: flex;
+            align-items: center;
+            cursor: pointer;
+            font-size: 0.85rem;
+        }
+        
+        .checkbox-container input {
+            margin-right: 10px;
+        }
+        
+        .warning {
+            background: #fef3c7;
+            border: 1px solid #f59e0b;
+            color: #92400e;
+            padding: 15px;
+            border-radius: 8px;
+            margin-bottom: 20px;
+        }
+        
+        @media (max-width: 1100px) {
+            .main-grid {
+                grid-template-columns: 1fr;
+                height: auto;
+            }
+            
+            .panel {
+                margin-bottom: 20px;
+            }
+            
+            #chart {
+                height: 400px;
+            }
+            
+            .container {
+                max-width: 100%;
+                padding: 20px;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>Distribución Poblacional vs Múltiples Medias Muestrales</h1>
+        
+        <div id="warning" class="warning" style="display: none;">
+            <strong>⚠️ Advertencia:</strong> <span id="warningText"></span>
+        </div>
+        
+        <div class="main-grid">
+            <!-- Panel de Controles -->
+            <div class="panel panel-controls">
+                <h2>Parámetros Poblacionales</h2>
+                
+                <div class="input-group">
+                    <label for="media">Media Poblacional (μ)</label>
+                    <input type="number" id="media" value="0" step="0.1">
+                </div>
+                
+                <div class="input-group">
+                    <label for="desviacion">Desviación Estándar (σ)</label>
+                    <input type="number" id="desviacion" value="1" step="0.1" min="0.1">
+                </div>
+                
+                <div class="input-group">
+                    <label for="poblacion">Tamaño Poblacional (N)</label>
+                    <input type="number" id="poblacion" value="500" step="1" min="1">
+                </div>
+                
+                <div class="input-group">
+                    <label for="limiteInf">Límite Inferior</label>
+                    <input type="number" id="limiteInf" value="-1" step="0.1">
+                </div>
+                
+                <div class="input-group">
+                    <label for="limiteSup">Límite Superior</label>
+                    <input type="number" id="limiteSup" value="1" step="0.1">
+                </div>
+                
+                <hr style="border: none; border-top: 1px solid #ddd; margin: 20px 0;">
+                <h3 style="font-size: 0.9rem; color: #555; margin-bottom: 10px;">Muestras a Comparar:</h3>
+                
+                <!-- Muestra 1 (Azul) -->
+                <div class="sample-controls">
+                    <h4>🔵 Muestra 1</h4>
+                    <div class="checkbox-container">
+                        <label>
+                            <input type="checkbox" id="mostrarMuestra1" checked>
+                            Activar (n = <span id="n1Value">10</span>)
+                        </label>
+                    </div>
+                    <input type="range" id="tamanoMuestra1" class="slider" min="1" max="100" value="10">
+                </div>
+                
+                <!-- Muestra 2 (Verde) -->
+                <div class="sample-controls muestra2">
+                    <h4>🟢 Muestra 2</h4>
+                    <div class="checkbox-container">
+                        <label>
+                            <input type="checkbox" id="mostrarMuestra2">
+                            Activar (n = <span id="n2Value">30</span>)
+                        </label>
+                    </div>
+                    <input type="range" id="tamanoMuestra2" class="slider" min="1" max="100" value="30">
+                </div>
+                
+                <!-- Muestra 3 (Rojo) -->
+                <div class="sample-controls muestra3">
+                    <h4>🔴 Muestra 3</h4>
+                    <div class="checkbox-container">
+                        <label>
+                            <input type="checkbox" id="mostrarMuestra3">
+                            Activar (n = <span id="n3Value">60</span>)
+                        </label>
+                    </div>
+                    <input type="range" id="tamanoMuestra3" class="slider" min="1" max="100" value="60">
+                </div>
+                
+                <!-- Población -->
+                <div class="checkbox-container">
+                    <label>
+                        <input type="checkbox" id="mostrarPoblacion" checked>
+                        Mostrar distribución poblacional
+                    </label>
+                </div>
+            </div>
+            
+            <!-- Panel de Resultados -->
+            <div class="panel panel-results">
+                <h2>Resultados</h2>
+                
+                <!-- Población -->
+                <div class="result-card poblacion" id="cardPoblacion">
+                    <h3>Distribución Poblacional</h3>
+                    <div class="result-value" id="desviacionPob">1.000</div>
+                    <div class="result-label">σ = 1.000</div>
+                </div>
+                
+                <div class="result-card poblacion" id="cardProbPoblacion">
+                    <h3 id="probPoblacionLabel">P(-1 ≤ X ≤ 1)</h3>
+                    <div class="result-value" id="probPoblacion">0.6827</div>
+                    <div class="result-label">Población</div>
+                </div>
+                
+                <!-- Muestra 1 -->
+                <div class="result-card" id="cardMuestra1">
+                    <h3>🔵 Error Estándar Muestra 1</h3>
+                    <div class="result-value" id="errorEstandar1">0.3162</div>
+                    <div class="result-label">σ/√<span id="nResult1">10</span></div>
+                </div>
+                
+                <div class="result-card" id="cardProbMuestra1">
+                    <h3 id="probMuestra1Label">P(-1 ≤ X̄₁ ≤ 1)</h3>
+                    <div class="result-value" id="probMuestra1">0.9544</div>
+                    <div class="result-label">Muestra 1</div>
+                </div>
+                
+                <!-- Muestra 2 -->
+                <div class="result-card muestra2" id="cardMuestra2" style="display: none;">
+                    <h3>🟢 Error Estándar Muestra 2</h3>
+                    <div class="result-value" id="errorEstandar2">0.1826</div>
+                    <div class="result-label">σ/√<span id="nResult2">30</span></div>
+                </div>
+                
+                <div class="result-card muestra2" id="cardProbMuestra2" style="display: none;">
+                    <h3 id="probMuestra2Label">P(-1 ≤ X̄₂ ≤ 1)</h3>
+                    <div class="result-value" id="probMuestra2">0.9982</div>
+                    <div class="result-label">Muestra 2</div>
+                </div>
+                
+                <!-- Muestra 3 -->
+                <div class="result-card muestra3" id="cardMuestra3" style="display: none;">
+                    <h3>🔴 Error Estándar Muestra 3</h3>
+                    <div class="result-value" id="errorEstandar3">0.1291</div>
+                    <div class="result-label">σ/√<span id="nResult3">60</span></div>
+                </div>
+                
+                <div class="result-card muestra3" id="cardProbMuestra3" style="display: none;">
+                    <h3 id="probMuestra3Label">P(-1 ≤ X̄₃ ≤ 1)</h3>
+                    <div class="result-value" id="probMuestra3">0.9999</div>
+                    <div class="result-label">Muestra 3</div>
+                </div>
+            </div>
+            
+            <!-- Panel del Gráfico -->
+            <div class="panel panel-chart">
+                <h3>Comparación de Distribuciones</h3>
+                <div class="chart-container">
+                    <canvas id="chart"></canvas>
+                </div>
+            </div>
+        </div>
+        
+        <!-- Firma -->
+        <div style="text-align: center; margin-top: 30px; padding: 15px; border-top: 1px solid #e0e0e0;">
+            <p style="font-size: 0.85rem; color: #666; margin: 0; line-height: 1.4;">
+                <strong>Sergio Ruminot</strong> - 2025
+            </p>
+            <p style="font-size: 0.75rem; color: #888; margin: 5px 0 0 0; line-height: 1.3;">
+                Departamento de Estadística - FAEA<br>
+                Universidad Nacional del Comahue
+            </p>
+        </div>
+    </div>
+
+    <script>
+        // Variables globales
+        let chart;
+        
+        // Función para calcular la densidad normal
+        function densidadNormal(x, media, desviacion) {
+            const exponente = -0.5 * Math.pow((x - media) / desviacion, 2);
+            return (1 / (desviacion * Math.sqrt(2 * Math.PI))) * Math.exp(exponente);
+        }
+        
+        // Función para calcular la CDF normal
+        function cdfNormal(x, media, desviacion) {
+            const z = (x - media) / desviacion;
+            
+            if (z <= -6) return 0;
+            if (z >= 6) return 1;
+            
+            const sign = z >= 0 ? 1 : -1;
+            const absZ = Math.abs(z);
+            
+            const p = 0.2316419;
+            const b1 = 0.319381530;
+            const b2 = -0.356563782;
+            const b3 = 1.781477937;
+            const b4 = -1.821255978;
+            const b5 = 1.330274429;
+            
+            const t = 1 / (1 + p * absZ);
+            const phi = Math.exp(-0.5 * absZ * absZ) / Math.sqrt(2 * Math.PI);
+            const erfcx = phi * (b1 * t + b2 * t * t + b3 * t * t * t + b4 * t * t * t * t + b5 * t * t * t * t * t);
+            
+            return z >= 0 ? 1 - erfcx : erfcx;
+        }
+        
+        // Función para actualizar todo
+        function actualizar() {
+            const media = parseFloat(document.getElementById('media').value) || 0;
+            const desviacion = Math.max(0.1, parseFloat(document.getElementById('desviacion').value) || 1);
+            const poblacion = Math.max(1, parseInt(document.getElementById('poblacion').value) || 500);
+            const limiteInf = parseFloat(document.getElementById('limiteInf').value) || -1;
+            const limiteSup = parseFloat(document.getElementById('limiteSup').value) || 1;
+            
+            // Obtener configuraciones de las muestras
+            const muestras = [
+                {
+                    id: 1,
+                    n: parseInt(document.getElementById('tamanoMuestra1').value) || 1,
+                    activa: document.getElementById('mostrarMuestra1').checked,
+                    color: '#2563eb'
+                },
+                {
+                    id: 2,
+                    n: parseInt(document.getElementById('tamanoMuestra2').value) || 1,
+                    activa: document.getElementById('mostrarMuestra2').checked,
+                    color: '#16a34a'
+                },
+                {
+                    id: 3,
+                    n: parseInt(document.getElementById('tamanoMuestra3').value) || 1,
+                    activa: document.getElementById('mostrarMuestra3').checked,
+                    color: '#dc2626'
+                }
+            ];
+            
+            const mostrarPob = document.getElementById('mostrarPoblacion').checked;
+            
+            // Validar que al menos una distribución esté activa
+            const algunaActiva = muestras.some(m => m.activa) || mostrarPob;
+            if (!algunaActiva) {
+                document.getElementById('mostrarMuestra1').checked = true;
+                muestras[0].activa = true;
+            }
+            
+            // Validar límites
+            const limiteInferior = Math.min(limiteInf, limiteSup);
+            const limiteSuperior = Math.max(limiteInf, limiteSup);
+            
+            // Mostrar advertencia si es necesario
+            const warning = document.getElementById('warning');
+            if (limiteInf > limiteSup) {
+                warning.style.display = 'block';
+                document.getElementById('warningText').textContent = 
+                    `El límite inferior (${limiteInf}) es mayor que el límite superior (${limiteSup}). Los límites se han intercambiado automáticamente para el cálculo.`;
+            } else {
+                warning.style.display = 'none';
+            }
+            
+            // Actualizar valores en la UI
+            document.getElementById('n1Value').textContent = muestras[0].n;
+            document.getElementById('n2Value').textContent = muestras[1].n;
+            document.getElementById('n3Value').textContent = muestras[2].n;
+            
+            // Calcular y mostrar estadísticas para cada muestra
+            muestras.forEach(muestra => {
+                const errorEstandar = desviacion / Math.sqrt(muestra.n);
+                
+                const probInf = cdfNormal(limiteInferior, media, errorEstandar);
+                const probSup = cdfNormal(limiteSuperior, media, errorEstandar);
+                const prob = Math.max(0, probSup - probInf);
+                
+                // Actualizar UI
+                document.getElementById(`errorEstandar${muestra.id}`).textContent = errorEstandar.toFixed(4);
+                document.getElementById(`nResult${muestra.id}`).textContent = muestra.n;
+                document.getElementById(`probMuestra${muestra.id}`).textContent = prob.toFixed(4);
+                document.getElementById(`probMuestra${muestra.id}Label`).textContent = 
+                    `P(${limiteInferior} ≤ X̄${muestra.id} ≤ ${limiteSuperior})`;
+                
+                // Mostrar/ocultar elementos
+                document.getElementById(`cardMuestra${muestra.id}`).style.display = muestra.activa ? 'block' : 'none';
+                document.getElementById(`cardProbMuestra${muestra.id}`).style.display = muestra.activa ? 'block' : 'none';
+            });
+            
+            // Calcular estadísticas poblacionales
+            const probInfPoblacional = cdfNormal(limiteInferior, media, desviacion);
+            const probSupPoblacional = cdfNormal(limiteSuperior, media, desviacion);
+            const probPoblacional = Math.max(0, probSupPoblacional - probInfPoblacional);
+            
+            document.getElementById('desviacionPob').textContent = desviacion.toFixed(3);
+            document.getElementById('probPoblacion').textContent = probPoblacional.toFixed(4);
+            document.getElementById('probPoblacionLabel').textContent = 
+                `P(${limiteInferior} ≤ X ≤ ${limiteSuperior})`;
+            
+            // Mostrar/ocultar elementos de población
+            document.getElementById('cardPoblacion').style.display = mostrarPob ? 'block' : 'none';
+            document.getElementById('cardProbPoblacion').style.display = mostrarPob ? 'block' : 'none';
+            
+            // Actualizar gráfico
+            actualizarGrafico(media, desviacion, limiteInferior, limiteSuperior, muestras, mostrarPob, poblacion);
+        }
+        
+        // Función para actualizar el gráfico
+        function actualizarGrafico(media, desviacion, limiteInf, limiteSup, muestras, mostrarPob, poblacion) {
+            // Calcular rango basado en todas las distribuciones activas
+            let errorEstandarMin = desviacion;
+            muestras.forEach(muestra => {
+                if (muestra.activa) {
+                    errorEstandarMin = Math.min(errorEstandarMin, desviacion / Math.sqrt(muestra.n));
+                }
+            });
+            
+            const rango = 4 * Math.max(desviacion, errorEstandarMin);
+            const inicio = media - rango;
+            const fin = media + rango;
+            
+            const labels = [];
+            const datasets = [];
+            
+            // Generar datos
+            const numPuntos = 300;
+            const paso = (fin - inicio) / numPuntos;
+            
+            for (let i = 0; i <= numPuntos; i++) {
+                const x = inicio + i * paso;
+                labels.push(x.toFixed(3));
+            }
+            
+            // Agregar dataset de población si está activo
+            if (mostrarPob) {
+                const dataPoblacional = [];
+                const areaPoblacional = [];
+                
+                for (let i = 0; i <= numPuntos; i++) {
+                    const x = inicio + i * paso;
+                    const densidad = densidadNormal(x, media, desviacion);
+                    dataPoblacional.push(densidad);
+                    areaPoblacional.push(x >= limiteInf && x <= limiteSup ? densidad : null);
+                }
+                
+                datasets.push(
+                    {
+                        label: `Población (N=${poblacion})`,
+                        data: dataPoblacional,
+                        borderColor: '#9333ea',
+                        backgroundColor: 'transparent',
+                        borderWidth: 2,
+                        borderDash: [8, 4],
+                        pointRadius: 0,
+                        fill: false,
+                        tension: 0.4
+                    },
+                    {
+                        label: 'Área Población',
+                        data: areaPoblacional,
+                        borderColor: 'transparent',
+                        backgroundColor: 'rgba(147, 51, 234, 0.2)',
+                        pointRadius: 0,
+                        fill: true
+                    }
+                );
+            }
+            
+            // Agregar datasets de muestras activas
+            muestras.forEach(muestra => {
+                if (muestra.activa) {
+                    const errorEstandar = desviacion / Math.sqrt(muestra.n);
+                    const dataMuestral = [];
+                    const areaMuestral = [];
+                    
+                    for (let i = 0; i <= numPuntos; i++) {
+                        const x = inicio + i * paso;
+                        const densidad = densidadNormal(x, media, errorEstandar);
+                        dataMuestral.push(densidad);
+                        areaMuestral.push(x >= limiteInf && x <= limiteSup ? densidad : null);
+                    }
+                    
+                    const alpha = muestra.id === 1 ? '0.4' : muestra.id === 2 ? '0.3' : '0.25';
+                    
+                    datasets.push(
+                        {
+                            label: `Muestra ${muestra.id} (n=${muestra.n})`,
+                            data: dataMuestral,
+                            borderColor: muestra.color,
+                            backgroundColor: 'transparent',
+                            borderWidth: 2.5,
+                            pointRadius: 0,
+                            fill: false,
+                            tension: 0.4
+                        },
+                        {
+                            label: `Área Muestra ${muestra.id}`,
+                            data: areaMuestral,
+                            borderColor: 'transparent',
+                            backgroundColor: muestra.color.replace(')', `, ${alpha})`).replace('rgb', 'rgba'),
+                            pointRadius: 0,
+                            fill: true
+                        }
+                    );
+                }
+            });
+            
+            if (chart) {
+                chart.destroy();
+            }
+            
+            const ctx = document.getElementById('chart').getContext('2d');
+            
+            chart = new Chart(ctx, {
+                type: 'line',
+                data: {
+                    labels: labels,
+                    datasets: datasets
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    scales: {
+                        x: {
+                            title: {
+                                display: true,
+                                text: 'Valor',
+                                font: { size: 12 }
+                            },
+                            grid: { color: 'rgba(0,0,0,0.1)' },
+                            ticks: { maxTicksLimit: 10, font: { size: 10 } }
+                        },
+                        y: {
+                            title: {
+                                display: true,
+                                text: 'Densidad',
+                                font: { size: 12 }
+                            },
+                            grid: { color: 'rgba(0,0,0,0.1)' },
+                            ticks: { maxTicksLimit: 8, font: { size: 10 } }
+                        }
+                    },
+                    plugins: {
+                        legend: {
+                            display: true,
+                            position: 'top',
+                            labels: {
+                                font: { size: 11 },
+                                filter: function(legendItem) {
+                                    return !legendItem.text.includes('Área');
+                                }
+                            }
+                        },
+                        tooltip: {
+                            enabled: true,
+                            titleFont: { size: 11 },
+                            bodyFont: { size: 10 }
+                        }
+                    },
+                    interaction: {
+                        intersect: false,
+                        mode: 'index'
+                    }
+                }
+            });
+        }
+        
+        // Event listeners
+        document.getElementById('media').addEventListener('input', actualizar);
+        document.getElementById('desviacion').addEventListener('input', actualizar);
+        document.getElementById('poblacion').addEventListener('input', actualizar);
+        document.getElementById('limiteInf').addEventListener('input', actualizar);
+        document.getElementById('limiteSup').addEventListener('input', actualizar);
+        
+        document.getElementById('tamanoMuestra1').addEventListener('input', actualizar);
+        document.getElementById('tamanoMuestra2').addEventListener('input', actualizar);
+        document.getElementById('tamanoMuestra3').addEventListener('input', actualizar);
+        
+        document.getElementById('mostrarMuestra1').addEventListener('change', actualizar);
+        document.getElementById('mostrarMuestra2').addEventListener('change', actualizar);
+        document.getElementById('mostrarMuestra3').addEventListener('change', actualizar);
+        document.getElementById('mostrarPoblacion').addEventListener('change', actualizar);
+        
+        // Inicializar
+        actualizar();
+    </script>
+</body>
+</html>
